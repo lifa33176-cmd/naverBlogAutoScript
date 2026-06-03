@@ -1,0 +1,10 @@
+node_modules/
+chrome_data/
+googleDriveDownload/
+html_snapshots/
+google-credentials.json
+체험단선정목록.xlsx
+cli_account_chooser.txt
+.claude/
+*.xlsx
+*.log

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 블로그 글작성 요청서 생성기</title>
+    <style>
+        body { font-family: 'Malgun Gothic', sans-serif; line-height: 1.6; max-width: 850px; margin: 20px auto; padding: 20px; background: #f4f6f9; color: #333; }
+        h1 { text-align: center; color: #2c3e50; margin-bottom: 30px; }
+        .section { background: #fff; border: 1px solid #e1e4e8; padding: 25px; margin-bottom: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .section-title { font-size: 1.25em; font-weight: bold; margin-bottom: 20px; color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; }
+        
+        /* 세부 항목 스타일 */
+        .item-row { display: flex; align-items: flex-start; margin-bottom: 12px; gap: 10px; }
+        .item-row input[type="checkbox"] { margin-top: 12px; width: 18px; height: 18px; cursor: pointer; }
+        .item-row input[type="text"], .item-row textarea { flex: 1; padding: 10px; border: 1px solid #ccd1d9; border-radius: 6px; font-family: inherit; font-size: 0.95em; }
+        .item-row input[type="text"]:focus, .item-row textarea:focus { border-color: #3498db; outline: none; }
+        
+        /* 3번 공통 선택 정보 스타일 */
+        .select-group { display: flex; align-items: center; gap: 10px; flex: 1; }
+        .select-group select { padding: 10px; border: 1px solid #ccd1d9; border-radius: 6px; font-size: 0.95em; background: #fff; }
+        .custom-input { display: none; }
+
+        /* 4번 사용자의 경험 서브 타이틀 및 비활성화 효과 */
+        .exp-group { margin-top: 25px; padding: 15px; background: #f8fafc; border-radius: 8px; border-left: 4px solid #ccd1d9; transition: all 0.3s ease; opacity: 0.5; }
+        .exp-group.active { border-left-color: #1abc9c; background: #fff; opacity: 1; }
+        .exp-title { font-weight: bold; margin-bottom: 15px; color: #7f8c8d; font-size: 1.05em; display: flex; align-items: center; gap: 8px; }
+        .exp-group.active .exp-title { color: #16a085; }
+        .exp-title input[type="radio"] { width: 18px; height: 18px; cursor: pointer; }
+
+        .btn-container { text-align: center; margin-top: 35px; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 1000; }
+        button { background: #3498db; color: white; border: none; padding: 15px 60px; font-size: 1.2em; font-weight: bold; border-radius: 30px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 15px rgba(52,152,219,0.4); }
+        button:hover { background: #2980b9; transform: translateY(-2px); }
+        body { padding-bottom: 80px; } /* 버튼 공간 확보 */
+    </style>
+</head>
+<body>
+
+    <h1>📝 AI 블로그 글작성 요청서 생성기</h1>
+
+    <!-- 1. 글 구조 및 형식 -->
+    <div class="section">
+        <div class="section-title">1. 글 구조 및 형식 (Structural Guidelines)</div>
+        <div class="item-row"><input type="checkbox" id="str_1" checked><input type="text" id="t_str_1" value="[도입부]: 방문/구매 동기 및 설레는 첫인상 서술."></div>
+        <div class="item-row"><input type="checkbox" id="str_2" checked><input type="text" id="t_str_2" value="[정보 카드]: 주소, 영업시간, 주차 여부 등을 가독성 좋게 표나 리스트 형태로 정리 (내용 없을 시 생략)."></div>
+        <div class="item-row"><input type="checkbox" id="str_3" checked><input type="text" id="t_str_3" value="[외관 및 공간]: 사진 위치를 표시하며 공간의 분위기, 접근성, 인테리어를 긍정적으로 묘사."></div>
+        <div class="item-row">
+            <input type="checkbox" id="str_4" checked>
+            <textarea id="t_str_4" rows="3">[핵심 경험]: 
+- 음식: 비주얼(압도적), 식감(꾸덕함, 통통함), 조화로운 맛을 구체적으로 표현.
+- 기타: 시술의 정교함, 제품의 편리함, 시설의 쾌적함 등 분야에 맞는 만족감 서술.</textarea>
+        </div>
+        <div class="item-row"><input type="checkbox" id="str_5" checked><input type="text" id="t_str_5" value="[디테일/팁]: 사장님의 배려(유아용 의자, 충전기 등)나 나만의 활용 꿀팁(소스 조합 등) 강조."></div>
+        <div class="item-row"><input type="checkbox" id="str_6" checked><input type="text" id="t_str_6" value="[마무리글 3줄 요약]: 전체 경험을 요약하는 문장 3줄로 결론 도출."></div>
+        <div class="item-row"><input type="checkbox" id="str_7" checked><input type="text" id="t_str_7" value="[해시태그]: 메인/서브 키워드를 포함한 관련 해시태그 10개 생성."></div>
+    </div>
+
+    <!-- 2. AI 작성 세부 규칙 -->
+    <div class="section">
+        <div class="section-title">2. AI 작성 세부 규칙 (Writing Rules)</div>
+        <div class="item-row"><input type="checkbox" id="rul_1" checked><input type="text" id="t_rul_1" value="제목 추천: 메인/서브 키워드가 포함된 자연스럽고 매력적인 제목 3가지 버전 제시."></div>
+        <div class="item-row"><input type="checkbox" id="rul_2" checked><input type="text" id="t_rul_2" value="사진 가이드: 사진이 들어갈 위치에 [사진: 관련 내용 설명] 형태로 반드시 표시."></div>
+        <div class="item-row"><input type="checkbox" id="rul_3" checked><input type="text" id="t_rul_3" value="긍정적 리프레이밍: 아쉬운 점도 긍정적으로 표현 (예: 주차장 만차 ➡️ '인기가 많아 북적였지만 주변 공간이 여유로워 편했어요')."></div>
+        <div class="item-row"><input type="checkbox" id="rul_4" checked><input type="text" id="t_rul_4" value="감각적 묘사: '맛있다', '좋다' 대신 '입안 가득 퍼지는 고소함', '비단결 같은 머릿결' 등 생생하고 친근한 표현 사용."></div>
+        <div class="item-row"><input type="checkbox" id="rul_5" checked><input type="text" id="t_rul_5" value="강조 기법: 소제목(###)과 볼드체(굵은 글씨)를 적극 활용해 주요 정보와 꿀팁을 강조."></div>
+        <div class="item-row"><input type="checkbox" id="rul_6" checked><input type="text" id="t_rul_6" value="주의사항: 인위적인 이모티콘 남발이나 과도한 최상급 표현(제일, 최고 등) 자제."></div>
+        <div class="item-row"><input type="checkbox" id="rul_7" checked><input type="text" id="t_rul_7" value="자동 완성 규칙: 아래 '3. 공통 선택 정보'에서 작성자가 비워둔 항목이 있다면, AI가 본문 내용을 분석하여 네이버 블로그 로직에 가장 잘 맞는 최적의 조건으로 자동 판단하여 작성할 것."></div>
+    </div>
+
+    <!-- 3. 공통 선택 정보 -->
+    <div class="section">
+        <div class="section-title">3. 공통 선택 정보</div>
+        <div class="item-row"><input type="checkbox" id="com_1"><input type="text" id="t_com_1" placeholder="메인 키워드 입력 (예: 김포 맛집)"></div>
+        <div class="item-row"><input type="checkbox" id="com_2"><input type="text" id="t_com_2" placeholder="서브 키워드 입력 (예: 구래동 파스타, 김포 데이트)"></div>
+        <div class="item-row"><input type="checkbox" id="com_3"><input type="text" id="t_com_3" placeholder="글자수 제한 입력 (예: 공백 제외 1500자 내외)"></div>
+        
+        <div class="item-row">
+            <input type="checkbox" id="com_4">
+            <div class="select-group">
+                <select id="sel_tone" onchange="toggleCustom(this, 't_com_4')">
+                    <option value="친근한 해요체 (~해요, ~답니다)">친근한 해요체 (~해요, ~답니다)</option>
+                    <option value="전문적인 습니다체 (~다, ~습니다)">전문적인 습니다체 (~다, ~습니다)</option>
+                    <option value="감성적이고 트렌디한 톤">감성적이고 트렌디한 톤</option>
+                    <option value="custom">직접 쓰기 (우측 입력)</option>
+                </select>
+                <input type="text" id="t_com_4" class="custom-input" placeholder="원하는 말투 직접 입력">
+            </div>
+        </div>
+
+        <div class="item-row">
+            <input type="checkbox" id="com_5">
+            <div class="select-group">
+                <select id="sel_type" onchange="toggleCustom(this, 't_com_5')">
+                    <option value="내돈내산 후기">내돈내산 후기</option>
+                    <option value="협찬 및 제공받은 리뷰">협찬 및 제공받은 리뷰</option>
+                    <option value="정보성 포스팅">정보성 포스팅</option>
+                    <option value="custom">직접 쓰기 (우측 입력)</option>
+                </select>
+                <input type="text" id="t_com_5" class="custom-input" placeholder="원하는 성격 직접 입력">
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. 사용자의 경험 -->
+    <div class="section">
+        <div class="section-title">4. 사용자의 경험</div>
+        <p style="font-size:0.9em; color:#e74c3c; margin-top:-15px; margin-bottom:15px; font-weight:bold;">* 작성할 대주제를 먼저 라디오 버튼으로 선택하세요. 하나를 고르면 다른 주제는 자동으로 잠깁니다.</p>
+
+        <!-- 맛집/카페 -->
+        <div class="exp-group" id="grp_food">
+            <div class="exp-title">
+                <input type="radio" name="main_topic" id="rad_food" onclick="switchTopic('food')">
+                <label for="rad_food">🍽️ [맛집 / 카페]</label>
+            </div>
+            <div class="item-row"><input type="checkbox" id="food_1" disabled><input type="text" id="t_food_1" placeholder="기본 정보 (상호, 주소, 주차 등)" disabled></div>
+            <div class="item-row"><input type="checkbox" id="food_2" disabled><input type="text" id="t_food_2" placeholder="공간 분위기" disabled></div>
+            <div class="item-row"><input type="checkbox" id="food_3" disabled><input type="text" id="t_food_3" placeholder="먹은 메뉴 & 맛 평가 (비주얼/식감 등)" disabled></div>
+            <div class="item-row"><input type="checkbox" id="food_4" disabled><input type="text" id="t_food_4" placeholder="기타 꿀팁 및 특징" disabled></div>
+        </div>
+
+        <!-- 숙박/여행 -->
+        <div class="exp-group" id="grp_stay">
+            <div class="exp-title">
+                <input type="radio" name="main_topic" id="rad_stay" onclick="switchTopic('stay')">
+                <label for="rad_stay">🛌 [숙박 / 여행]</label>
+            </div>
+            <div class="item-row"><input type="checkbox" id="stay_1" disabled><input type="text" id="t_stay_1" placeholder="숙소 정보 (이름, 위치 등)" disabled></div>
+            <div class="item-row"><input type="checkbox" id="stay_2" disabled><input type="text" id="t_stay_2" placeholder="방 상태 및 뷰" disabled></div>
+            <div class="item-row"><input type="checkbox" id="stay_3" disabled><input type="text" id="t_stay_3" placeholder="시설 이용 후기" disabled></div>
+            <div class="item-row"><input type="checkbox" id="stay_4" disabled><input type="text" id="t_stay_4" placeholder="기타 꿀팁 및 특징" disabled></div>
+        </div>
+
+        <!-- 체험/클래스 -->
+        <div class="exp-group" id="grp_cls">
+            <div class="exp-title">
+                <input type="radio" name="main_topic" id="rad_cls" onclick="switchTopic('cls')">
+                <label for="rad_cls">🎈 [체험 / 클래스 / 전시]</label>
+            </div>
+            <div class="item-row"><input type="checkbox" id="cls_1" disabled><input type="text" id="t_cls_1" placeholder="체험 정보 (이름, 위치 등)" disabled></div>
+            <div class="item-row"><input type="checkbox" id="cls_2" disabled><input type="text" id="t_cls_2" placeholder="진행 과정 및 난이도" disabled></div>
+            <div class="item-row"><input type="checkbox" id="cls_3" disabled><input type="text" id="t_cls_3" placeholder="느낀 점 및 결과물 만족도" disabled></div>
+            <div class="item-row"><input type="checkbox" id="cls_4" disabled><input type="text" id="t_cls_4" placeholder="기타 꿀팁 및 특징" disabled></div>
+        </div>
+
+        <!-- 미용/뷰티 -->
+        <div class="exp-group" id="grp_bt">
+            <div class="exp-title">
+                <input type="radio" name="main_topic" id="rad_bt" onclick="switchTopic('bt')">
+                <label for="rad_bt">💅 [미용 / 뷰티]</label>
+            </div>
+            <div class="item-row"><input type="checkbox" id="bt_1" disabled><input type="text" id="t_bt_1" placeholder="샵 정보 (이름, 디자이너 등)" disabled></div>
+            <div class="item-row"><input type="checkbox" id="bt_2" disabled><input type="text" id="t_bt_2" placeholder="원래 고민 & 시술 내용" disabled></div>
+            <div class="item-row"><input type="checkbox" id="bt_3" disabled><input type="text" id="t_bt_3" placeholder="과정 및 완성 후 만족도" disabled></div>
+            <div class="item-row"><input type="checkbox" id="bt_4" disabled><input type="text" id="t_bt_4" placeholder="기타 꿀팁 및 특징" disabled></div>
+        </div>
+
+        <!-- 운동/헬스 -->
+        <div class="exp-group" id="grp_spt">
+            <div class="exp-title">
+                <input type="radio" name="main_topic" id="rad_spt" onclick="switchTopic('spt')">
+                <label for="rad_spt">🏋️ [운동 / 헬스]</label>
+            </div>
+            <div class="item-row"><input type="checkbox" id="spt_1" disabled><input type="text" id="t_spt_1" placeholder="센터 정보 (이름, 위치 등)" disabled></div>
+            <div class="item-row"><input type="checkbox" id="spt_2" disabled><input type="text" id="t_spt_2" placeholder="시설 및 장비" disabled></div>
+            <div class="item-row"><input type="checkbox" id="spt_3" disabled><input type="text" id="t_spt_3" placeholder="강사님 스타일 및 운동 효과" disabled></div>
+            <div class="item-row"><input type="checkbox" id="spt_4" disabled><input type="text" id="t_spt_4" placeholder="기타 꿀팁 및 특징" disabled></div>
+        </div>
+
+        <!-- 제품 리뷰 -->
+        <div class="exp-group" id="grp_prod">
+            <div class="exp-title">
+                <input type="radio" name="main_topic" id="rad_prod" onclick="switchTopic('prod')">
+                <label for="rad_prod">📦 [제품 리뷰]</label>
+            </div>
+            <div class="item-row"><input type="checkbox" id="prod_1" disabled><input type="text" id="t_prod_1" placeholder="제품 정보 (제품명, 브랜드 등)" disabled></div>
+            <div class="item-row"><input type="checkbox" id="prod_2" disabled><input type="text" id="t_prod_2" placeholder="주요 기능 및 편리한 점" disabled></div>
+            <div class="item-row"><input type="checkbox" id="prod_3" disabled><input type="text" id="t_prod_3" placeholder="실제 사용 후기 (장점 위주)" disabled></div>
+            <div class="item-row"><input type="checkbox" id="prod_4" disabled><input type="text" id="t_prod_4" placeholder="나만의 활용 꿀팁" disabled></div>
+        </div>
+    </div>
+
+    <div class="btn-container">
+        <button id="copyBtn" onclick="copyPrompt()">📋 프롬프트 복사하기</button>
+    </div>
+
+    <script>
+        // 대주제 선택에 따른 활성화/비활성화 스위칭
+        function switchTopic(activeCode) {
+            const codes = ['food', 'stay', 'cls', 'bt', 'spt', 'prod'];
+            
+            codes.forEach(code => {
+                const group = document.getElementById(`grp_${code}`);
+                const inputs = group.querySelectorAll('input[type="checkbox"], input[type="text"]');
+                
+                if (code === activeCode) {
+                    group.classList.add('active');
+                    inputs.forEach(input => {
+                        input.disabled = false;
+                        if(input.type === 'checkbox') input.checked = true; // 대주제 선택시 기본 세부체크 활성화
+                    });
+                } else {
+                    group.classList.remove('active');
+                    inputs.forEach(input => {
+                        input.disabled = true;
+                        if(input.type === 'checkbox') input.checked = false;
+                    });
+                }
+            });
+        }
+
+        function toggleCustom(selectObj, inputId) {
+            const input = document.getElementById(inputId);
+            if (selectObj.value === 'custom') {
+                input.style.display = 'inline-block';
+                input.focus();
+            } else {
+                input.style.display = 'none';
+                input.value = '';
+            }
+        }
+
+        function parseExpItem(chkId, inputId, label) {
+            const chk = document.getElementById(chkId);
+            if (!chk || chk.disabled || !chk.checked) return "";
+            
+            const val = document.getElementById(inputId).value.trim();
+            const content = val ? val : "(내용 비어있음 - AI 맞춤 작성)";
+            return `* ${label}: ${content}\n`;
+        }
+
+        function copyPrompt() {
+            let output = "";
+
+            // 1. 글 구조 및 형식
+            output += "## 1. 글 구조 및 형식 (Structural Guidelines)\nAI는 반드시 아래의 순서와 형식을 지켜 글을 구성해야 합니다.\n";
+            let idx = 1;
+            for(let i=1; i<=7; i++) {
+                if(document.getElementById(`str_${i}`).checked) {
+                    let val = document.getElementById(`t_str_${i}`).value.replace(/^\d+\.\s*/, '');
+                    output += `${idx}. ${val}\n`;
+                    idx++;
+                }
+            }
+            output += "\n";
+
+            // 2. AI 작성 세부 규칙
+            output += "## 2. AI 작성 세부 규칙 (Writing Rules)\n";
+            for(let i=1; i<=7; i++) {
+                if(document.getElementById(`rul_${i}`).checked) {
+                    output += `${document.getElementById(`t_rul_${i}`).value}\n`;
+                }
+            }
+            output += "\n";
+
+            // 3. 공통 선택 정보
+            output += "## 3. 공통 선택 정보\n";
+            output += `* 메인 키워드: ${document.getElementById('com_1').checked ? (document.getElementById('t_com_1').value.trim() || 'AI 자동 최적화') : 'AI 자동 최적화'}\n`;
+            output += `* 서브 키워드: ${document.getElementById('com_2').checked ? (document.getElementById('t_com_2').value.trim() || 'AI 자동 최적화') : 'AI 자동 최적화'}\n`;
+            output += `* 글자수: ${document.getElementById('com_3').checked ? (document.getElementById('t_com_3').value.trim() || 'AI 자동 최적화') : 'AI 자동 최적화'}\n`;
+            
+            let tone = 'AI 자동 최적화';
+            if(document.getElementById('com_4').checked) {
+                let sel = document.getElementById('sel_tone').value;
+                tone = sel === 'custom' ? document.getElementById('t_com_4').value.trim() : sel;
+            }
+            output += `* 말투: ${tone || 'AI 자동 최적화'}\n`;
+
+            let type = 'AI 자동 최적화';
+            if(document.getElementById('com_5').checked) {
+                let sel = document.getElementById('sel_type').value;
+                type = sel === 'custom' ? document.getElementById('t_com_5').value.trim() : sel;
+            }
+            output += `* 글의 성격: ${type || 'AI 자동 최적화'}\n\n`;
+
+            // 4. 사용자의 경험 (선택된 라디오 그룹만 파싱)
+            let expOutput = "";
+            if (document.getElementById('rad_food').checked) {
+                let food = parseExpItem('food_1', 't_food_1', '기본 정보') + parseExpItem('food_2', 't_food_2', '공간 분위기') + parseExpItem('food_3', 't_food_3', '먹은 메뉴 & 맛 평가') + parseExpItem('food_4', 't_food_4', '기타 꿀팁');
+                if(food) expOutput += `### 🍽️ [맛집 / 카페]\n${food}\n`;
+            } else if (document.getElementById('rad_stay').checked) {
+                let stay = parseExpItem('stay_1', 't_stay_1', '숙소 정보') + parseExpItem('stay_2', 't_stay_2', '방 상태 및 뷰') + parseExpItem('stay_3', 't_stay_3', '시설 이용 후기') + parseExpItem('stay_4', 't_stay_4', '기타 꿀팁');
+                if(stay) expOutput += `### 🛌 [숙박 / 여행]\n${stay}\n`;
+            } else if (document.getElementById('rad_cls').checked) {
+                let cls = parseExpItem('cls_1', 't_cls_1', '체험 정보') + parseExpItem('cls_2', 't_cls_2', '진행 과정 및 난이도') + parseExpItem('cls_3', 't_cls_3', '느낀 점 및 결과물 만족도') + parseExpItem('cls_4', 't_cls_4', '기타 꿀팁');
+                if(cls) expOutput += `### 🎈 [체험 / 클래스 / 전시]\n${cls}\n`;
+            } else if (document.getElementById('rad_bt').checked) {
+                let bt = parseExpItem('bt_1', 't_bt_1', '샵 정보') + parseExpItem('bt_2', 't_bt_2', '원래 고민 & 시술 내용') + parseExpItem('bt_3', 't_bt_3', '과정 및 완성 후 만족도') + parseExpItem('bt_4', 't_bt_4', '기타 꿀팁');
+                if(bt) expOutput += `### 💅 [미용 / 뷰티]\n${bt}\n`;
+            } else if (document.getElementById('rad_spt').checked) {
+                let spt = parseExpItem('spt_1', 't_spt_1', '센터 정보') + parseExpItem('spt_2', 't_spt_2', '시설 및 장비') + parseExpItem('spt_3', 't_spt_3', '강사님 스타일') + parseExpItem('spt_4', 't_spt_4', '기타 꿀팁');
+                if(spt) expOutput += `### 🏋️ [운동 / 헬스]\n${spt}\n`;
+            } else if (document.getElementById('rad_prod').checked) {
+                let prod = parseExpItem('prod_1', 't_prod_1', '제품 정보') + parseExpItem('prod_2', 't_prod_2', '주요 기능') + parseExpItem('prod_3', 't_prod_3', '실제 사용 후기') + parseExpItem('prod_4', 't_prod_4', '나만의 활용 꿀팁');
+                if(prod) expOutput += `### 📦 [제품 리뷰]\n${prod}\n`;
+            }
+
+            if (expOutput !== "") {
+                output += "## 4. 사용자의 경험\n" + expOutput;
+            }
+
+            output += "**위 내용과 규칙을 바탕으로 정성스러운 블로그 포스팅을 작성해 줘.**\n\n";
+            output += "---\n";
+            output += "## ⚠️ 출력 형식 규칙 (반드시 준수)\n";
+            output += "- 응답은 **완성된 블로그 글 본문 텍스트만** 출력한다.\n";
+            output += "- Markdown 문법(##, **, *, > 등)을 **절대 사용하지 않는다.**\n";
+            output += "- 제목, 소제목은 특수문자 없이 **줄바꿈과 공백**으로만 구분한다.\n";
+            output += "- 앞뒤에 '안녕하세요', '다음은 블로그 글입니다' 같은 **AI의 부연 설명을 붙이지 않는다.**\n";
+            output += "- 글 외의 다른 내용(설명, 주석, 요약)은 **일절 포함하지 않는다.**\n";
+            output += "- 결과물은 네이버 블로그에 **그대로 복사·붙여넣기** 할 수 있는 순수 텍스트여야 한다.";
+
+            // Playwright가 읽을 수 있도록 DOM hidden element에도 저장
+            let el = document.getElementById('__playwright_prompt__');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = '__playwright_prompt__';
+                el.style.display = 'none';
+                document.body.appendChild(el);
+            }
+            el.textContent = output;
+
+            // 클립보드 복사 로직
+            navigator.clipboard.writeText(output).then(() => {
+                const btn = document.getElementById('copyBtn');
+                btn.innerText = "✅ 프롬프트 복사 완료!";
+                btn.style.background = "#2ecc71";
+                setTimeout(() => {
+                    btn.innerText = "📋 프롬프트 복사하기";
+                    btn.style.background = "#3498db";
+                }, 2000);
+            }).catch(err => {
+                alert("복사에 실패했습니다. 브라우저 권한을 허용해 주시거나 다른 브라우저를 이용해 주세요.");
+            });
+        }
+    </script>
+</body>
+</html>
