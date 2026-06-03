@@ -12,11 +12,11 @@
  * - GoogleDrive Process  : 구글 드라이브 파일 처리
  *   - GDrive 1           : 구글 드라이브로 이동
  *   - GDrive 2           : 내 드라이브로 이동
- *   - GDrive 3           : "체험단사진" 폴더 진입 → 내부 가게이름 폴더 탐색
+ *   - GDrive 3           : GDRIVE_TARGET_FOLDER 폴더 진입 → 내부 가게이름 폴더 탐색
  *                          → 로컬에 폴더가 없는 경우만 생성 후 내부 파일 전부 다운로드
  *                          → 다운로드 버튼: 상단 툴바 우선, 없으면 Escape 후 재클릭(최대 3회)
  *                          → 다운로드 완료 폴더는 구글 드라이브에서 자동 삭제
- *   - gdriveDeleteFolder : "체험단사진" 내 가게 폴더 삭제 (Delete 키, GDrive 3 내부 호출)
+ *   - gdriveDeleteFolder : GDRIVE_TARGET_FOLDER 내 가게 폴더 삭제 (Delete 키, GDrive 3 내부 호출)
  * - ClaudeAI Process     : Claude AI 방문 → Google 로그인 → 이미지 업로드 → Gemini 프롬프트 수신 → 응답 추출
  *   - Claude 1           : claude.ai 방문 → HTML 저장
  *   - Claude 2           : "Google로 계속하기" 버튼 클릭 → 계정 선택 → 동의 확인
@@ -68,8 +68,9 @@ console.warn  = (...args: any[]) => { _origWarn(...args);  _writeLog('WRN', args
 interface AppConfig {
   NAVER_ID?:           string;
   GOOGLE_ID?:          string;
-  GDRIVE_DL_DIR?:      string;
-  GDRIVE_DL_YEARS?:    number;
+  GDRIVE_DL_DIR?:           string;
+  GDRIVE_DL_YEARS?:         number;
+  GDRIVE_TARGET_FOLDER?:    string;
   CHROME_USER_DATA?:   string;
   HTML_SNAPSHOTS_DIR?: string;
   GEMINI_HTML_FILE?:   string;
@@ -94,8 +95,9 @@ let NAVER_ID           = _cfg.NAVER_ID           ?? 'your_naver_id';
 let GOOGLE_URL         = 'https://accounts.google.com';
 let GOOGLE_ID          = _cfg.GOOGLE_ID          ?? 'your_email@gmail.com';
 let GANGNAM_URL        = 'https://xn--939au0g4vj8sq.net';
-let GDRIVE_DL_DIR      = path.resolve(_cfg.GDRIVE_DL_DIR      ?? 'googleDriveDownload');
-let GDRIVE_DL_YEARS    = _cfg.GDRIVE_DL_YEARS    ?? 2;
+let GDRIVE_DL_DIR         = path.resolve(_cfg.GDRIVE_DL_DIR         ?? 'googleDriveDownload');
+let GDRIVE_DL_YEARS       = _cfg.GDRIVE_DL_YEARS       ?? 2;
+let GDRIVE_TARGET_FOLDER  = _cfg.GDRIVE_TARGET_FOLDER  ?? '체험단사진'; // 탐색할 구글 드라이브 폴더명
 let CHROME_USER_DATA   = path.resolve(_cfg.CHROME_USER_DATA   ?? 'chrome_data');
 let CLAUDE_URL         = 'https://claude.ai';
 let HTML_SNAPSHOTS_DIR = path.resolve(_cfg.HTML_SNAPSHOTS_DIR ?? 'html_snapshots');
@@ -137,7 +139,7 @@ let RUN_PROCESS4 = _cfg.RUN_PROCESS4 ?? false;
  *   - gdrive1()              : drive.google.com 이동 → HTML 저장
  *   - gdrive2()              : 좌측 "내 드라이브" 클릭 → 이동 → HTML 저장
  *   - gdriveDeleteFolder()   : 내 드라이브에서 특정 폴더명 찾아 Delete 키로 삭제
- *   - gdrive3()              : 내 드라이브에서 "체험단사진" 폴더 진입
+ *   - gdrive3()              : 내 드라이브에서 GDRIVE_TARGET_FOLDER 폴더 진입
  *                              → 내부 가게이름 폴더 목록 수집
  *                              → 로컬에 없는 폴더만 생성 후 내부 파일 전체 다운로드
  *                              → 다운로드 버튼 없으면 Escape 후 재클릭(최대 3회 재시도)
@@ -174,11 +176,11 @@ let RUN_PROCESS4 = _cfg.RUN_PROCESS4 ?? false;
  *   [GDrive Process]  RUN_GDRIVE = true 일 때 실행
  *   1. drive.google.com 접속 → HTML 저장
  *   2. 내 드라이브 이동 → HTML 저장
- *   3. "체험단사진" 폴더 진입 → 내부 가게이름 폴더 목록 수집
+ *   3. GDRIVE_TARGET_FOLDER 폴더 진입 → 내부 가게이름 폴더 목록 수집
  *      → 로컬 폴더 있으면 ⏭️ skip
  *      → 없으면 로컬 폴더 생성 → 가게 폴더 URL 이동 → 내부 파일 루프
  *         파일별: Escape+재클릭(최대 3회) → 툴바 다운로드 버튼 → download 이벤트 → saveAs()
- *         파일 완료 후 가게 폴더 URL 복귀 / 폴더 완료 후 "체험단사진" 폴더 복귀
+ *         파일 완료 후 가게 폴더 URL 복귀 / 폴더 완료 후 GDRIVE_TARGET_FOLDER 폴더 복귀
  *      → HTML 저장
  *
  *   [ClaudeAI Process]  RUN_CLAUDE = true 일 때 실행
@@ -692,10 +694,10 @@ async function gdriveDeleteFolder(page: Page, folderName: string, parentFolderId
 }
 
 //
-// GDrive 3: "체험단사진" 폴더 진입 → 내부 가게이름 폴더 탐색 → 로컬에 없는 폴더만 생성 후 내부 파일 전체 다운로드
+// GDrive 3: GDRIVE_TARGET_FOLDER 폴더 진입 → 내부 가게이름 폴더 탐색 → 로컬에 없는 폴더만 생성 후 내부 파일 전체 다운로드
 //
 async function gdrive3(page: Page): Promise<void> {
-  console.log('\n [GDrive 3] 체험단사진 폴더 다운로드 시작');
+  console.log(`\n [GDrive 3] ${GDRIVE_TARGET_FOLDER} 폴더 다운로드 시작`);
 
   // 다운로드 루트 폴더 생성 및 UUID 임시파일 정리
   if (!fs.existsSync(GDRIVE_DL_DIR)) {
@@ -711,7 +713,7 @@ async function gdrive3(page: Page): Promise<void> {
     console.log(` 🗑️  UUID 임시파일 ${stale.length}개 삭제`);
   }
 
-  // ── 내 드라이브에서 "체험단사진" 폴더 탐색 ──────────────────────────────
+  // ── 내 드라이브에서 GDRIVE_TARGET_FOLDER 폴더 탐색 ──────────────────────────────
   console.log('  폴더 목록 로드 대기...');
   await page.waitForSelector('tr[data-id]', { timeout: 15000 });
   await page.waitForTimeout(1500);
@@ -728,19 +730,19 @@ async function gdrive3(page: Page): Promise<void> {
     }).filter((f) => f.id !== '' && f.name !== '');
   });
 
-  const 체험단폴더 = allItems.find((f) => f.isFolder && f.name === '체험단사진');
+  const 체험단폴더 = allItems.find((f) => f.isFolder && f.name === GDRIVE_TARGET_FOLDER);
   if (!체험단폴더) {
-    console.log(' ⚠️  "체험단사진" 폴더를 찾을 수 없습니다.');
+    console.log(` ⚠️  "${GDRIVE_TARGET_FOLDER}" 폴더를 찾을 수 없습니다.`);
     console.log(' [GDrive 3] 완료');
     return;
   }
-  console.log(` "체험단사진" 폴더 발견`);
+  console.log(` "${GDRIVE_TARGET_FOLDER}" 폴더 발견`);
 
-  // ── "체험단사진" 폴더 진입 → 가게이름 하위 폴더 목록 수집 ───────────────
+  // ── GDRIVE_TARGET_FOLDER 폴더 진입 → 가게이름 하위 폴더 목록 수집 ───────────────
   await page.goto(`https://drive.google.com/drive/folders/${체험단폴더.id}`, { waitUntil: 'load' });
   const hasSubItems = await page.waitForSelector('tr[data-id]', { timeout: 15000 }).then(() => true).catch(() => false);
   if (!hasSubItems) {
-    console.log(' ⚠️  "체험단사진" 내에 하위 폴더가 없습니다.');
+    console.log(` ⚠️  "${GDRIVE_TARGET_FOLDER}" 내에 하위 폴더가 없습니다.`);
     console.log(' [GDrive 3] 완료');
     return;
   }
@@ -761,7 +763,7 @@ async function gdrive3(page: Page): Promise<void> {
   console.log(` 가게 폴더 수: ${subFolders.length}개`);
 
   if (subFolders.length === 0) {
-    console.log(' ⚠️  "체험단사진" 내에 하위 폴더가 없습니다.');
+    console.log(` ⚠️  "${GDRIVE_TARGET_FOLDER}" 내에 하위 폴더가 없습니다.`);
     console.log(' [GDrive 3] 완료');
     return;
   }
@@ -923,7 +925,7 @@ async function gdrive3(page: Page): Promise<void> {
       folderFail++;
     }
 
-    // 다음 폴더를 위해 "체험단사진" 폴더 복귀
+    // 다음 폴더를 위해 GDRIVE_TARGET_FOLDER 폴더 복귀
     try {
       await page.goto(`https://drive.google.com/drive/folders/${체험단폴더.id}`, { waitUntil: 'load' });
       await page.waitForSelector('tr[data-id]', { timeout: 10000 });
