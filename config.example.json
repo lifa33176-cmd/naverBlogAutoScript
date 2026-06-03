@@ -1,0 +1,15 @@
+{
+  "NAVER_ID":           "your_naver_id",
+  "GOOGLE_ID":          "your_email@gmail.com",
+  "GDRIVE_DL_DIR":      "googleDriveDownload",
+  "GDRIVE_DL_YEARS":    2,
+  "CHROME_USER_DATA":   "chrome_data",
+  "HTML_SNAPSHOTS_DIR": "html_snapshots",
+  "GEMINI_HTML_FILE":   "gemini-code-xxxxxxxxxxxxxxx.html",
+  "LOGIN_NAVER":        true,
+  "LOGIN_GOOGLE":       true,
+  "RUN_GANGNAM":        false,
+  "RUN_GDRIVE":         true,
+  "RUN_CLAUDE":         true,
+  "RUN_PROCESS4":       false
+}

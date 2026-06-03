@@ -1,4 +1,5 @@
 node_modules/
+config.json
 chrome_data/
 googleDriveDownload/
 html_snapshots/

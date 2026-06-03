@@ -41,29 +41,55 @@ import ExcelJS from 'exceljs';
 // import { GoogleSpreadsheet } from 'google-spreadsheet';  // GangNam 4 비활성화 (Sheets API 미결재)
 // import { JWT } from 'google-auth-library';               // GangNam 4 비활성화 (Sheets API 미결재)
 
+// ===================== 설정 파일 로드 (config.json) =====================
+interface AppConfig {
+  NAVER_ID?:           string;
+  GOOGLE_ID?:          string;
+  GDRIVE_DL_DIR?:      string;
+  GDRIVE_DL_YEARS?:    number;
+  CHROME_USER_DATA?:   string;
+  HTML_SNAPSHOTS_DIR?: string;
+  GEMINI_HTML_FILE?:   string;
+  LOGIN_NAVER?:        boolean;
+  LOGIN_GOOGLE?:       boolean;
+  RUN_GANGNAM?:        boolean;
+  RUN_GDRIVE?:         boolean;
+  RUN_CLAUDE?:         boolean;
+  RUN_PROCESS4?:       boolean;
+}
+const _cfg: AppConfig = (() => {
+  const p = path.resolve('config.json');
+  if (!fs.existsSync(p)) {
+    console.warn('⚠️  config.json 없음 — 기본값 사용 (config.example.json 참고)');
+    return {};
+  }
+  return JSON.parse(fs.readFileSync(p, 'utf-8')) as AppConfig;
+})();
 // ===================== 전역 설정 =====================
-let NAVER_URL        = 'https://www.naver.com';
-let NAVER_ID         = 'icejjokko';
-let GOOGLE_URL       = 'https://accounts.google.com';
-let GOOGLE_ID        = 'microfeature@gmail.com';
-let GANGNAM_URL      = 'https://xn--939au0g4vj8sq.net';
-let GDRIVE_DL_DIR    = path.resolve('googleDriveDownload');  // GDrive 다운로드 저장 폴더
-let GDRIVE_DL_YEARS  = 2;                                    // 최근 N년 이내 파일만 다운로드
-let CHROME_USER_DATA = path.resolve('chrome_data');          // Chrome 프로필 재사용 (세션 유지)
-let CLAUDE_URL       = 'https://claude.ai';                 // Claude AI 방문 URL
-// let SPREADSHEET_ID   = '1R8OR-Bkx1AggHFh3990MaTr5G3LwLwN-OmN3KhLYOh8';  // GangNam 4 비활성화
-// let CREDENTIALS_FILE = 'google-credentials.json';                         // GangNam 4 비활성화
+let NAVER_URL          = 'https://www.naver.com';
+let NAVER_ID           = _cfg.NAVER_ID           ?? 'your_naver_id';
+let GOOGLE_URL         = 'https://accounts.google.com';
+let GOOGLE_ID          = _cfg.GOOGLE_ID          ?? 'your_email@gmail.com';
+let GANGNAM_URL        = 'https://xn--939au0g4vj8sq.net';
+let GDRIVE_DL_DIR      = path.resolve(_cfg.GDRIVE_DL_DIR      ?? 'googleDriveDownload');
+let GDRIVE_DL_YEARS    = _cfg.GDRIVE_DL_YEARS    ?? 2;
+let CHROME_USER_DATA   = path.resolve(_cfg.CHROME_USER_DATA   ?? 'chrome_data');
+let CLAUDE_URL         = 'https://claude.ai';
+let HTML_SNAPSHOTS_DIR = path.resolve(_cfg.HTML_SNAPSHOTS_DIR ?? 'html_snapshots');
+let GEMINI_HTML_FILE   = path.resolve(_cfg.GEMINI_HTML_FILE   ?? 'gemini-code.html');
+// let SPREADSHEET_ID   = '...';  // GangNam 4 비활성화
+// let CREDENTIALS_FILE = 'google-credentials.json';  // GangNam 4 비활성화
 
-//  Login 토글 (true = 로그인 실행 / false = 건너뜀) 
-let LOGIN_NAVER      = true;   // Login A: 네이버
-let LOGIN_GOOGLE     = true;  // Login B: 구글
+//  Login 토글 (true = 로그인 실행 / false = 건너뜀)
+let LOGIN_NAVER  = _cfg.LOGIN_NAVER  ?? true;
+let LOGIN_GOOGLE = _cfg.LOGIN_GOOGLE ?? true;
 
-//  Process 실행 토글 (true = 실행 / false = 건너뜀) 
-let RUN_GANGNAM      = false;  // GangNam Process: 강남맛집.net 전체 처리
-let RUN_GDRIVE       = false;  // GDrive Process: 구글 드라이브 파일 관리
-let RUN_CLAUDE       = true;  // ClaudeAI Process: Claude AI 방문
+//  Process 실행 토글 (true = 실행 / false = 건너뜀)
+let RUN_GANGNAM  = _cfg.RUN_GANGNAM  ?? false;
+let RUN_GDRIVE   = _cfg.RUN_GDRIVE   ?? true;
+let RUN_CLAUDE   = _cfg.RUN_CLAUDE   ?? true;
 // NaverBlog Process는 ClaudeAI Process 루프 내부에서 자동 호출 (독립 토글 없음)
-let RUN_PROCESS4     = false;  // Process 4: (추후 추가 예정)
+let RUN_PROCESS4 = _cfg.RUN_PROCESS4 ?? false;
 // ====================================================
 
 /*
@@ -166,8 +192,16 @@ async function loginA(page: Page): Promise<void> {
   fs.writeFileSync('html_snapshots/naverMain.html', await page.content(), 'utf-8');
   console.log(' HTML 저장 완료: html_snapshots/naverMain.html');
 
+  // 이미 로그인 상태 감지: 로그인 버튼이 없으면 건너뜀
+  const loginBtn = page.locator('a.MyView-module__link_login___HpHMW');
+  const isLoginBtnVisible = await loginBtn.isVisible({ timeout: 5000 }).catch(() => false);
+  if (!isLoginBtnVisible) {
+    console.log(' [Login A] 이미 네이버 로그인 상태 — 로그인 단계 건너뜀');
+    return;
+  }
+
   console.log('  로그인 버튼 클릭...');
-  await page.click('a.MyView-module__link_login___HpHMW');
+  await loginBtn.click();
   await page.waitForLoadState('load');
   console.log(' 로그인 페이지 이동 완료');
   fs.writeFileSync('html_snapshots/loginPage.html', await page.content(), 'utf-8');
@@ -681,7 +715,12 @@ async function gdrive3(page: Page): Promise<void> {
 
   // ── "체험단사진" 폴더 진입 → 가게이름 하위 폴더 목록 수집 ───────────────
   await page.goto(`https://drive.google.com/drive/folders/${체험단폴더.id}`, { waitUntil: 'load' });
-  await page.waitForSelector('tr[data-id]', { timeout: 15000 });
+  const hasSubItems = await page.waitForSelector('tr[data-id]', { timeout: 15000 }).then(() => true).catch(() => false);
+  if (!hasSubItems) {
+    console.log(' ⚠️  "체험단사진" 내에 하위 폴더가 없습니다.');
+    console.log(' [GDrive 3] 완료');
+    return;
+  }
   await page.waitForTimeout(1500);
 
   const subFolders = await page.$$eval('tr[data-id]', (rows) => {
@@ -704,6 +743,7 @@ async function gdrive3(page: Page): Promise<void> {
     return;
   }
 
+  let cdpSession = await page.context().newCDPSession(page);
   let folderSuccess = 0;
   let folderSkip    = 0;
   let folderFail    = 0;
@@ -713,13 +753,25 @@ async function gdrive3(page: Page): Promise<void> {
     const localDir = path.join(GDRIVE_DL_DIR, folder.name);
     console.log(`\n 📂 [${folder.name}]`);
 
-    if (fs.existsSync(localDir) || fs.existsSync(localDir + '_완료')) {
+    const hasFiles = fs.existsSync(localDir) && fs.readdirSync(localDir).length > 0;
+    if (hasFiles || fs.existsSync(localDir + '_완료')) {
       console.log(`  ⏭️  이미 존재 (건너뜀)`);
       folderSkip++;
       continue;
     }
 
     fs.mkdirSync(localDir, { recursive: true });
+    // CDP로 Chrome 다운로드 경로를 localDir로 직접 지정 (Playwright saveAs 충돌 우회)
+    try {
+      await cdpSession.send('Browser.setDownloadBehavior', {
+        behavior: 'allow', downloadPath: path.resolve(localDir), eventsEnabled: true,
+      });
+    } catch {
+      cdpSession = await page.context().newCDPSession(page);
+      await cdpSession.send('Browser.setDownloadBehavior', {
+        behavior: 'allow', downloadPath: path.resolve(localDir), eventsEnabled: true,
+      });
+    }
 
     try {
       await page.goto(`https://drive.google.com/drive/folders/${folder.id}`, { waitUntil: 'load' });
@@ -777,7 +829,7 @@ async function gdrive3(page: Page): Promise<void> {
             continue;
           }
 
-          const dlPromise = page.context().waitForEvent('download', { timeout: 60000 }).catch(() => null);
+          const beforeFiles = new Set(fs.readdirSync(localDir));
           await dlBtn.click();
 
           const dlgEnd = Date.now() + 15000;
@@ -796,15 +848,22 @@ async function gdrive3(page: Page): Promise<void> {
             break;
           }
 
-          const dl = await dlPromise;
-          if (dl) {
-            const finalName = dl.suggestedFilename() || file.name;
-            const finalPath = path.join(localDir, finalName);
-            await dl.saveAs(finalPath);
-            console.log(`    ✅ ${finalName}`);
+          // CDP가 localDir에 직접 저장 — .crdownload 제외하고 새 파일 대기
+          let savedName: string | null = null;
+          const dlDeadline = Date.now() + 60000;
+          while (Date.now() < dlDeadline) {
+            await page.waitForTimeout(1000);
+            const newFiles = fs.readdirSync(localDir).filter(
+              (f) => !beforeFiles.has(f) && !f.endsWith('.crdownload') && !f.endsWith('.tmp')
+            );
+            if (newFiles.length > 0) { savedName = newFiles[0]!; break; }
+          }
+
+          if (savedName) {
+            console.log(`    ✅ ${savedName}`);
             ok++;
           } else {
-            console.log(`    ❌ ${file.name} (이벤트 미수신)`);
+            console.log(`    ❌ ${file.name} (파일 미생성)`);
             fail++;
           }
 
@@ -1224,7 +1283,7 @@ async function waitAndCopyClaudeResponse(page: Page): Promise<string> {
 // 사용자가 "프롬프트 복사하기" 버튼을 누를 때까지 대기 → 클립보드 내용 반환
 // 
 async function getPromptFromGeminiPage(page: Page): Promise<string> {
-  const htmlPath  = path.resolve('gemini-code-1780406507521.html');
+  const htmlPath  = GEMINI_HTML_FILE;
   const fileUrl   = `file:///${htmlPath.replace(/\\/g, '/')}`;
   const context   = page.context();
 
@@ -1283,9 +1342,10 @@ async function claudeProcess(page: Page): Promise<void> {
     console.log(`\n 📂 [${folderName}] 처리 시작`);
 
     try {
-      // 폴더마다 새 채팅 페이지로 이동
-      await claudePage.goto('https://claude.ai/new', { waitUntil: 'domcontentloaded' });
-      await claudePage.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
+      // 폴더마다 새 채팅 페이지로 이동 (루트로 이동 후 SPA가 /new로 리다이렉트)
+      await claudePage.goto('https://claude.ai', { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await claudePage.waitForURL('**/new', { timeout: 10000 }).catch(() => {});
+      await claudePage.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
 
       // 이미지 업로드
       const uploadedFileNames = await uploadClaudeImages(claudePage, folderPath);
@@ -1416,7 +1476,11 @@ async function naverBlogProcess(page: Page, folderName: string, responseText: st
 
   for (const seg of segments) {
     if (seg.type === 'text') {
-      await page.keyboard.type(seg.content);
+      // ~~text~~ 취소선 자동변환 방지 + keyboard.type 순차입력 대신 클립보드 붙여넣기
+      const cleaned = seg.content.replace(/~~([^~\n]*?)~~/g, '$1');
+      await page.evaluate((t) => navigator.clipboard.writeText(t), cleaned);
+      await page.keyboard.press('Control+v');
+      await page.waitForTimeout(200);
     } else {
       const filePath = fileMap.get(seg.filename);
       if (filePath) {
@@ -1452,6 +1516,14 @@ async function naverBlogProcess(page: Page, folderName: string, responseText: st
 // Main
 //
 async function main(): Promise<void> {
+  // 필수 폴더 자동 생성 (새 PC 환경 대응)
+  for (const dir of [HTML_SNAPSHOTS_DIR, GDRIVE_DL_DIR]) {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+      console.log(` 📁 폴더 생성: ${dir}`);
+    }
+  }
+
   // launchPersistentContext: Chrome 기존 프로필 재사용 → 구글 로그인 세션 유지
   const context = await chromium.launchPersistentContext(CHROME_USER_DATA, {
     headless: false,
