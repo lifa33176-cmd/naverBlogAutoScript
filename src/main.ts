@@ -41,6 +41,29 @@ import ExcelJS from 'exceljs';
 // import { GoogleSpreadsheet } from 'google-spreadsheet';  // GangNam 4 비활성화 (Sheets API 미결재)
 // import { JWT } from 'google-auth-library';               // GangNam 4 비활성화 (Sheets API 미결재)
 
+// ===================== 로그 파일 설정 =====================
+const _LOG_DIR = path.resolve('logs');
+if (!fs.existsSync(_LOG_DIR)) fs.mkdirSync(_LOG_DIR, { recursive: true });
+const _logStream = fs.createWriteStream(
+  path.join(_LOG_DIR, `${new Date().toISOString().slice(0, 10)}.log`),
+  { flags: 'a' }
+);
+const _writeLog = (level: string, args: any[]) => {
+  const ts  = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const msg = args.map((a) => {
+    if (typeof a === 'string') return a;
+    try { return JSON.stringify(a); } catch { return String(a); }
+  }).join(' ');
+  _logStream.write(`[${ts}] [${level}] ${msg}\n`);
+};
+const _origLog   = console.log.bind(console);
+const _origError = console.error.bind(console);
+const _origWarn  = console.warn.bind(console);
+console.log   = (...args: any[]) => { _origLog(...args);   _writeLog('LOG', args); };
+console.error = (...args: any[]) => { _origError(...args); _writeLog('ERR', args); };
+console.warn  = (...args: any[]) => { _origWarn(...args);  _writeLog('WRN', args); };
+// ==========================================================
+
 // ===================== 설정 파일 로드 (config.json) =====================
 interface AppConfig {
   NAVER_ID?:           string;

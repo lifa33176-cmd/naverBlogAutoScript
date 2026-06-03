@@ -1,5 +1,4 @@
 node_modules/
-config.json
 chrome_data/
 googleDriveDownload/
 html_snapshots/
@@ -9,3 +8,5 @@ cli_account_chooser.txt
 .claude/
 *.xlsx
 *.log
+config.json
+logs/

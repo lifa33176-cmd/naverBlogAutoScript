@@ -15,6 +15,8 @@ Playwright 기반 네이버 블로그 브라우저 자동화 프로젝트 (TypeS
 - `html_snapshots/` — 페이지 HTML 스냅샷 (selector 파악용)
 - `googleDriveDownload/` — 구글 드라이브 다운로드 저장 폴더
 - `chrome_data/` — Chrome 프로필 (세션 재사용)
+- `logs/` — 실행 로그 (날짜별 `YYYY-MM-DD.log`, gitignore)
+- `config.json` — 사용자별 설정 (gitignore, `config.example.json` 참고)
 
 ---
 
@@ -63,6 +65,20 @@ console.log('📄 HTML 저장 완료: html_snapshots/pageName.html');
 - 파일명은 페이지를 식별할 수 있는 이름으로 한다. (예: `blogEditor.html`, `loginPage.html`)
 - **기능 추가 요청이 오면 반드시 먼저 `html_snapshots/` 폴더의 HTML 파일을 읽어** selector를 파악한 후 코드를 작성한다.
 - URL을 직접 fetch하여 selector를 파악하려 하지 않는다. (로그인 필요 페이지는 실제 HTML을 얻을 수 없음)
+
+### 5. 로그 파일 우선 확인
+
+오류 원인 파악 시 **반드시 `logs/YYYY-MM-DD.log` 파일을 먼저 Read**한다.
+모든 `console.log / console.error / console.warn` 출력은 실행 시 자동으로 날짜별 로그 파일에 기록된다.
+
+```typescript
+// src/main.ts 최상단에서 console을 오버라이드해 파일에도 동시 출력
+// logs/2026-06-03.log 형식으로 자동 생성됨
+```
+
+- 사용자가 직접 실행한 경우 Claude가 콘솔 출력을 볼 수 없으므로, 로그 파일이 유일한 근거다.
+- 오류 세션 시작 시: `logs/` 폴더의 가장 최근 `.log` 파일을 Read로 읽어 전체 흐름과 오류 메시지를 파악한 후 코드를 분석한다.
+- 로그 파일 없이 코드만 보고 원인을 단정하지 않는다.
 
 ### 4. 상세 로직 설명 주석
 
