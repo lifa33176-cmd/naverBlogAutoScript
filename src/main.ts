@@ -1495,6 +1495,16 @@ async function naverBlogProcess(page: Page, folderName: string, responseText: st
   await page.keyboard.press('Control+a');
   await page.keyboard.press('Delete');
 
+  // 이전 드래프트에서 상속된 잔여 서식 제거 (취소선 등)
+  // 커서에 서식이 활성화된 상태로 타이핑하면 새 텍스트도 서식을 그대로 상속함
+  await mainFrame.evaluate(() => {
+    const cmds = ['strikeThrough', 'bold', 'italic', 'underline'] as const;
+    cmds.forEach(cmd => {
+      if (document.queryCommandState(cmd)) document.execCommand(cmd, false, '');
+    });
+  });
+  console.log('  본문 서식 초기화 완료');
+
   const fileMap = new Map(listImageFiles(folderPath).map(f => [path.basename(f), f]));
   const segments = parseBodySegments(responseText);
   let imageCount = 0;
