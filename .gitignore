@@ -10,3 +10,4 @@ cli_account_chooser.txt
 *.log
 config.json
 logs/
+prompt_responses/

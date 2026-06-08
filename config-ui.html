@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Naver Blog Auto Script - 설정</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.95em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .setting-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .setting-item:hover {
+            background: #e9ecef;
+        }
+
+        .setting-label {
+            flex: 1;
+        }
+
+        .setting-label .name {
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 3px;
+        }
+
+        .setting-label .desc {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .setting-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* 토글 버튼 */
+        .toggle {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.3s;
+            border-radius: 26px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #667eea;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        /* 텍스트/숫자 입력 */
+        .input-field {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95em;
+            font-family: 'Courier New', monospace;
+            min-width: 200px;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .button-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-reset {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #5a6268;
+        }
+
+        .status-message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+            display: none;
+        }
+
+        .status-message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .footer {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+            border-top: 1px solid #e9ecef;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚙️ Naver Blog Auto Script</h1>
+            <p>설정 관리 대시보드</p>
+        </div>
+
+        <div class="content" id="content">
+            <div class="spinner" style="text-align: center; padding: 40px;">
+                <p>설정 로드 중...</p>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>💾 변경사항은 자동으로 config.json에 저장됩니다</p>
+        </div>
+    </div>
+
+    <script>
+        // ===== 설정 UI 생성 및 관리 =====
+        const contentDiv = document.getElementById('content');
+        let config = {};
+
+        // 설정 카테고리
+        const categories = {
+            '🔐 로그인 설정': ['LOGIN_NAVER', 'LOGIN_GOOGLE'],
+            '📂 계정 정보': ['NAVER_ID', 'GOOGLE_ID'],
+            '🗂️ 폴더 설정': ['GDRIVE_DL_DIR', 'GDRIVE_TARGET_FOLDER', 'CHROME_USER_DATA', 'HTML_SNAPSHOTS_DIR', 'GEMINI_HTML_FILE', 'PROMPT_OUTPUT_DIR'],
+            '⏳ 다운로드 설정': ['GDRIVE_DL_YEARS'],
+            '✍️ AI 프롬프트 설정': ['RUN_PROMPT_ONLY'],
+            '🚀 기능 활성화': ['RUN_GANGNAM', 'RUN_GDRIVE', 'RUN_CLAUDE'],
+        };
+
+        // 설정 항목 설명
+        const descriptions = {
+            'LOGIN_NAVER': '네이버 로그인 활성화',
+            'LOGIN_GOOGLE': 'Google 로그인 활성화',
+            'NAVER_ID': '네이버 아이디',
+            'GOOGLE_ID': 'Google 이메일 주소',
+            'GDRIVE_DL_DIR': 'Google Drive 다운로드 폴더',
+            'GDRIVE_DL_YEARS': '다운로드할 기간 (연)',
+            'GDRIVE_TARGET_FOLDER': '탐색할 Google Drive 폴더명',
+            'CHROME_USER_DATA': 'Chrome 프로필 폴더',
+            'HTML_SNAPSHOTS_DIR': 'HTML 스냅샷 폴더',
+            'GEMINI_HTML_FILE': 'AI 가이드라인 HTML 파일 (naverBlogAiGuideline.html)',
+            'PROMPT_OUTPUT_DIR': 'AI 응답 저장 폴더',
+            'RUN_PROMPT_ONLY': '프롬프트만 실행 모드 (응답을 txt로 저장)',
+            'RUN_GANGNAM': '강남맛집.net 자동화 실행',
+            'RUN_GDRIVE': 'Google Drive 파일 다운로드 실행',
+            'RUN_CLAUDE': 'Claude AI 프롬프트 실행',
+        };
+
+        // 설정 로드
+        async function loadConfig() {
+            try {
+                const response = await fetch('/api/config');
+                config = await response.json();
+                renderUI();
+            } catch (err) {
+                contentDiv.innerHTML = '<p style="color: red;">❌ 설정 로드 실패: ' + err.message + '</p>';
+            }
+        }
+
+        // UI 렌더링
+        function renderUI() {
+            let html = '';
+
+            for (const [category, keys] of Object.entries(categories)) {
+                html += `<div class="section">
+                    <div class="section-title">${category}</div>`;
+
+                for (const key of keys) {
+                    const value = config[key] ?? '';
+                    const desc = descriptions[key] || '';
+                    const isBool = typeof value === 'boolean';
+
+                    html += `<div class="setting-item">
+                        <div class="setting-label">
+                            <div class="name">${key}</div>
+                            <div class="desc">${desc}</div>
+                        </div>
+                        <div class="setting-control">`;
+
+                    if (isBool) {
+                        html += `<label class="toggle">
+                            <input type="checkbox" data-key="${key}" ${value ? 'checked' : ''} onchange="updateConfig('${key}', this.checked)">
+                            <span class="slider"></span>
+                        </label>`;
+                    } else if (key === 'GDRIVE_DL_YEARS') {
+                        html += `<input type="number" class="input-field" data-key="${key}" value="${value}" onchange="updateConfig('${key}', this.value)">`;
+                    } else {
+                        html += `<input type="text" class="input-field" data-key="${key}" value="${value}" onchange="updateConfig('${key}', this.value)">`;
+                    }
+
+                    html += `</div></div>`;
+                }
+
+                html += `</div>`;
+            }
+
+            html += `<div class="button-container">
+                <button class="btn-save" onclick="saveConfig()">💾 저장</button>
+                <button class="btn-reset" onclick="resetConfig()">🔄 새로고침</button>
+            </div>
+            <div class="status-message" id="statusMessage"></div>`;
+
+            contentDiv.innerHTML = html;
+        }
+
+        // 설정 업데이트
+        function updateConfig(key, value) {
+            if (typeof config[key] === 'number' && key === 'GDRIVE_DL_YEARS') {
+                config[key] = parseInt(value) || 0;
+            } else {
+                config[key] = value;
+            }
+        }
+
+        // 저장
+        async function saveConfig() {
+            const btn = event.target;
+            btn.classList.add('loading');
+            btn.textContent = '저장 중...';
+
+            try {
+                const response = await fetch('/api/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+
+                const result = await response.json();
+                showStatus('✅ 설정이 저장되었습니다!', 'success');
+                btn.textContent = '💾 저장';
+            } catch (err) {
+                showStatus('❌ 저장 실패: ' + err.message, 'error');
+            } finally {
+                btn.classList.remove('loading');
+            }
+        }
+
+        // 새로고침
+        function resetConfig() {
+            loadConfig();
+            showStatus('🔄 설정이 새로고침되었습니다.', 'success');
+        }
+
+        // 상태 메시지 표시
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.textContent = message;
+            statusDiv.className = `status-message ${type}`;
+            setTimeout(() => {
+                statusDiv.className = 'status-message';
+            }, 3000);
+        }
+
+        // 초기 로드
+        loadConfig();
+    </script>
+</body>
+</html>

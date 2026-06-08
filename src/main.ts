@@ -74,12 +74,13 @@ interface AppConfig {
   CHROME_USER_DATA?:   string;
   HTML_SNAPSHOTS_DIR?: string;
   GEMINI_HTML_FILE?:   string;
+  PROMPT_OUTPUT_DIR?:  string;
   LOGIN_NAVER?:        boolean;
   LOGIN_GOOGLE?:       boolean;
   RUN_GANGNAM?:        boolean;
   RUN_GDRIVE?:         boolean;
   RUN_CLAUDE?:         boolean;
-  RUN_PROCESS4?:       boolean;
+  RUN_PROMPT_ONLY?:    boolean;
 }
 const _cfg: AppConfig = (() => {
   const p = path.resolve('config.json');
@@ -101,7 +102,8 @@ let GDRIVE_TARGET_FOLDER  = _cfg.GDRIVE_TARGET_FOLDER  ?? '체험단사진'; // 
 let CHROME_USER_DATA   = path.resolve(_cfg.CHROME_USER_DATA   ?? 'chrome_data');
 let CLAUDE_URL         = 'https://claude.ai';
 let HTML_SNAPSHOTS_DIR = path.resolve(_cfg.HTML_SNAPSHOTS_DIR ?? 'html_snapshots');
-let GEMINI_HTML_FILE   = path.resolve(_cfg.GEMINI_HTML_FILE   ?? 'gemini-code.html');
+let GEMINI_HTML_FILE   = path.resolve(_cfg.GEMINI_HTML_FILE   ?? 'naverBlogAiGuideline.html');
+let PROMPT_OUTPUT_DIR  = path.resolve(_cfg.PROMPT_OUTPUT_DIR  ?? 'prompt_responses');
 // let SPREADSHEET_ID   = '...';  // GangNam 4 비활성화
 // let CREDENTIALS_FILE = 'google-credentials.json';  // GangNam 4 비활성화
 
@@ -114,7 +116,7 @@ let RUN_GANGNAM  = _cfg.RUN_GANGNAM  ?? false;
 let RUN_GDRIVE   = _cfg.RUN_GDRIVE   ?? true;
 let RUN_CLAUDE   = _cfg.RUN_CLAUDE   ?? true;
 // NaverBlog Process는 ClaudeAI Process 루프 내부에서 자동 호출 (독립 토글 없음)
-let RUN_PROCESS4 = _cfg.RUN_PROCESS4 ?? false;
+let RUN_PROMPT_ONLY = _cfg.RUN_PROMPT_ONLY ?? false; // 프롬프트만 실행 모드 (Claude 프롬프트 → txt 저장)
 // ====================================================
 
 /*
@@ -201,7 +203,7 @@ let RUN_PROCESS4 = _cfg.RUN_PROCESS4 ?? false;
  *   RUN_GANGNAM    = true → GangNam Process 실행   / false → skip
  *   RUN_GDRIVE     = true → GDrive Process 실행    / false → skip
  *   RUN_CLAUDE     = true → ClaudeAI Process 실행  / false → skip
- *   RUN_PROCESS4   = true → Process 4 실행         / false → skip (추후)
+ *   RUN_PROMPT_ONLY = true → Prompt Only 모드 실행 (프롬프트만 Claude에 전송, txt 저장)
  *   5분 대기 후 브라우저 종료 (Ctrl+C 로 즉시 종료 가능)
  */
 
@@ -641,6 +643,7 @@ async function gangnamProcess(page: Page): Promise<void> {
 // 
 async function gdrive1(page: Page): Promise<void> {
   console.log('\n [GDrive 1] 구글 드라이브 이동 시작');
+  await page.bringToFront();
   await page.goto('https://drive.google.com', { waitUntil: 'load' });
   console.log(' 구글 드라이브 이동 완료');
   fs.writeFileSync('html_snapshots/gdrive1.html', await page.content(), 'utf-8');
@@ -653,6 +656,7 @@ async function gdrive1(page: Page): Promise<void> {
 // 
 async function gdrive2(page: Page): Promise<void> {
   console.log('\n [GDrive 2] 내 드라이브 클릭 시작');
+  await page.bringToFront();
 
   // 좌측 사이드바 "내 드라이브" 클릭 - 텍스트 기반 탐색 또는 직접 URL 이동
   // Google Drive는 SPA라 href 셀렉터보다 직접 URL 이동이 안정적
@@ -1548,11 +1552,61 @@ async function naverBlogProcess(page: Page, folderName: string, responseText: st
 }
 
 //
+// 프롬프트 전용 모드 Process
+// Claude AI 방문 → 프롬프트 입력 → 응답 받음 → txt 파일로 저장
+//
+async function promptOnlyProcess(page: Page): Promise<void> {
+  console.log('\n');
+  console.log(' [Prompt Only] Claude AI 프롬프트 실행 모드');
+  console.log('');
+
+  try {
+    // Claude 방문
+    await claude1(page);
+    const claudePage = await claude2(page);
+
+    // 새 채팅 페이지로 이동
+    await claudePage.goto('https://claude.ai', { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await claudePage.waitForURL('**/new', { timeout: 10000 }).catch(() => {});
+    await claudePage.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+
+    // Gemini HTML 파일에서 프롬프트 복사
+    let promptText = await getPromptFromGeminiPage(claudePage);
+    if (!promptText.trim()) {
+      console.log('  ⚠️ 프롬프트가 비어있음 — 기본값 사용');
+      promptText = 'Please analyze this request.';
+    } else {
+      console.log(`  📋 프롬프트 수신 완료 (${promptText.length}자)`);
+    }
+
+    // Claude에 프롬프트 전송
+    await sendClaudePrompt(claudePage, promptText);
+    
+    // 응답 대기 및 복사
+    const responseText = await waitAndCopyClaudeResponse(claudePage);
+
+    // 응답을 txt 파일로 저장
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const outputFile = path.join(PROMPT_OUTPUT_DIR, `prompt_response_${timestamp}.txt`);
+    const content = `【프롬프트 실행 결과】\n날짜: ${new Date().toISOString()}\n\n【프롬프트】\n${promptText}\n\n【응답】\n${responseText}\n`;
+    
+    fs.writeFileSync(outputFile, content, 'utf-8');
+    console.log(`\n  ✅ 응답이 저장되었습니다: ${outputFile}`);
+    console.log(`\n 💬 응답 텍스트:\n${responseText}\n`);
+
+    console.log(' [Prompt Only] 완료');
+  } catch (err) {
+    const msg = err instanceof Error ? err.message.split('\n')[0] : String(err);
+    console.log(`  ❌ 오류 발생: ${msg}`);
+  }
+}
+
+//
 // Main
 //
 async function main(): Promise<void> {
   // 필수 폴더 자동 생성 (새 PC 환경 대응)
-  for (const dir of [HTML_SNAPSHOTS_DIR, GDRIVE_DL_DIR]) {
+  for (const dir of [HTML_SNAPSHOTS_DIR, GDRIVE_DL_DIR, PROMPT_OUTPUT_DIR]) {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
       console.log(` 📁 폴더 생성: ${dir}`);
@@ -1578,6 +1632,16 @@ async function main(): Promise<void> {
   const pages = context.pages();
   const page: Page = pages.length > 0 ? pages[0]! : await context.newPage();
 
+  // ===== 프롬프트 전용 모드 =====
+  if (RUN_PROMPT_ONLY) {
+    console.log('\n 💡 프롬프트 전용 모드 실행\n');
+    await loginProcess(page);
+    await promptOnlyProcess(page);
+    await context.close().catch(() => {});
+    console.log(' 브라우저 종료');
+    return;
+  }
+
   await loginProcess(page);
 
   if (RUN_GANGNAM)  await gangnamProcess(page);
@@ -1589,8 +1653,7 @@ async function main(): Promise<void> {
   if (RUN_CLAUDE)   await claudeProcess(page);
   else console.log('\n    [ClaudeAI Process] skip (RUN_CLAUDE = false)');
 
-  if (RUN_PROCESS4) console.log('\n   [Process 4] (추후 구현)');
-  else console.log('\n    [Process 4] skip (RUN_PROCESS4 = false)');
+  // Process 4 removed to avoid confusion
 
   console.log('\n 5분 대기 중... (확인 후 Ctrl+C 로 종료하세요)');
   await new Promise((resolve) => setTimeout(resolve, 300000));

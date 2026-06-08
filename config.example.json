@@ -11,6 +11,5 @@
   "LOGIN_GOOGLE":       true,
   "RUN_GANGNAM":        false,
   "RUN_GDRIVE":         true,
-  "RUN_CLAUDE":         true,
-  "RUN_PROCESS4":       false
+  "RUN_CLAUDE":         true
 }
