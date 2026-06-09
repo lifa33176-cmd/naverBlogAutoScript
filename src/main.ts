@@ -1500,13 +1500,29 @@ async function naverBlogProcess(page: Page, folderName: string, responseText: st
   await page.keyboard.press('Delete');
 
   // 이전 드래프트에서 상속된 잔여 서식 제거 (취소선 등)
-  // 커서에 서식이 활성화된 상태로 타이핑하면 새 텍스트도 서식을 그대로 상속함
-  await mainFrame.evaluate(() => {
-    const cmds = ['strikeThrough', 'bold', 'italic', 'underline'] as const;
-    cmds.forEach(cmd => {
-      if (document.queryCommandState(cmd)) document.execCommand(cmd, false, '');
-    });
-  });
+  // Smart Editor v3는 execCommand/queryCommandState로 내부 상태를 조회할 수 없음
+  // → propertyToolbar 버튼의 se-is-selected 클래스로 활성 여부 판별 후 직접 클릭으로 토글
+  const fmtBtns = [
+    { name: 'strikethrough', label: '취소선' },
+    { name: 'bold',          label: '굵게'   },
+    { name: 'italic',        label: '기울임' },
+    { name: 'underline',     label: '밑줄'   },
+  ];
+  for (const { name, label } of fmtBtns) {
+    const isActive = await mainFrame.evaluate((n: string) => {
+      const btn = document.querySelector<HTMLElement>(
+        `button[data-name="${n}"][data-group="propertyToolbar"]`
+      );
+      return btn ? btn.classList.contains('se-is-selected') : false;
+    }, name);
+    if (isActive) {
+      await mainFrame.locator(
+        `button[data-name="${name}"][data-group="propertyToolbar"]`
+      ).click({ force: true });
+      await page.waitForTimeout(100);
+      console.log(`  ${label} 서식 비활성화`);
+    }
+  }
   console.log('  본문 서식 초기화 완료');
 
   const fileMap = new Map(listImageFiles(folderPath).map(f => [path.basename(f), f]));
