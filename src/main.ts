@@ -1143,10 +1143,15 @@ function listImageFiles(folderPath: string): string[] {
 async function uploadClaudeImages(page: Page, folderPath: string): Promise<string[]> {
   console.log(`  Claude에 이미지 업로드 시작: ${path.basename(folderPath)}`);
 
-  const files = listImageFiles(folderPath);
-  if (files.length === 0) {
+  const MAX_UPLOAD = 20;
+  const allFiles = listImageFiles(folderPath);
+  if (allFiles.length === 0) {
     console.log(`  ⚠️ 이미지 파일이 없습니다: ${folderPath}`);
     return [];
+  }
+  const files = allFiles.slice(0, MAX_UPLOAD);
+  if (allFiles.length > MAX_UPLOAD) {
+    console.log(`  ⚠️ 이미지 ${allFiles.length}개 중 최대 ${MAX_UPLOAD}개만 업로드`);
   }
 
   console.log(`  첫번째 폴더 선택: ${folderPath}`);
